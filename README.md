@@ -1,8 +1,7 @@
-# 褚老师精选500题
+# 精选500题
 
-Android 期末刷题 App（Kotlin + Jetpack Compose，原生，离线可用）。内置 5 科 537 题，交互参考「驾考宝典」：随机组卷 32 题（25 单选 + 7 多选）、立刻判题与音效反馈、错题本、刷错题看正确率、简答题卡片、学习页（数据结构 7 个专题配可单步推进的示意图）。
-
-## 下载安装（Android 8.0+）
+老师发的题库和去年的期末复习题应该都有了，数据库用的是咱们平时的作业题以及这次的测试题，还把思维导图整理成了一些题；另外把题库里的填空题和简答题都改成单选或多选了，希望各位能爽刷
+## 下载安装
 
 **直接下载 APK：**
 
@@ -10,7 +9,7 @@ Android 期末刷题 App（Kotlin + Jetpack Compose，原生，离线可用）�
 
 - 全部版本与更新记录：[Releases](https://github.com/MachinAAA/chulaoshi-500/releases)
 - 安装方式：下载后传到手机点开安装，按提示允许「安装未知来源应用」即可；无任何权限申请、无需联网。
-- 包信息：`com.chjzh.quiz`，versionName 1.1.0，约 1.18 MB（R8 压缩），debug 签名（自用安装包，非商店上架包）。
+- 包信息：`com.chjzh.quiz`，versionName 1.1.0，约 1.18 MB。
 
 ## 截图
 
@@ -36,27 +35,26 @@ Android 期末刷题 App（Kotlin + Jetpack Compose，原生，离线可用）�
 ## 项目结构
 
 ```
-android/                        Android 工程（Kotlin 2.0.21 + Compose BOM 2024.10.01 + Room 2.6.1）
-  app/src/main/assets/questions.json   内置题库（5 科 537 题）
+android/                       
+  app/src/main/assets/questions.json   
   app/src/main/java/com/chjzh/quiz/
     MainActivity.kt             单 Activity + 手写导航栈 + AnimatedContent
     data/                       Bank(题库解析)、WrongRepo(Room)、SoundFx(SoundPool)
     ui/                         HomeScreens / QuizScreen / ReviewScreens / StudyScreens / Components / theme
-    study/                      StudyContent(23 个专题内容)、Diagrams(7 个 Canvas 示意图)
+    study/                      StudyContent、Diagrams
   app/src/main/res/raw/         合成音效 sfx_correct.wav / sfx_wrong.wav
-tools/                          题库从原始 txt/docx/jpg 到 TSV 的生成脚本与人工可读的题库源
-  bank/*.tsv                    五科题库源（@@ 分隔，A/B/C/D 选项 + 答案 + 解析 + 来源标注）
-  build_bank.py                 合并校验并生成 questions.json
-docs/                           设计系统与走查记录、学习页资料来源、v1.1 截图
+tools/                         
+  bank/*.tsv                   
+  build_bank.py                
+docs/                           
 ```
 
 ## 题库说明
 
-- 题目来自桌面题库（数据库、数据结构与算法、物联网、线代、计算机网络共 37 个文件：txt / docx / 长截图 / 投影照片），经解析、改写（填空→单选、判断→单选、简答→选择或多选/简答卡片）、去重后入库。
-- 不足部分按清单确认后补充；补充题在 `questions.json` 的 `src` 字段中标注「AI补充·自行生成」，源题改写标注「·改写」/「·已纠错」，可逐题追溯。
+- 题目来自老师发的复习题，和课上讲的题，以及去年的期末复习题，还有自己从思维导图里抽出来的，经解析、改写、去重后入库。
 - 五科题量：数据库 100、数据结构与算法 111、物联网 126、线代 100、计算机网络 100，合计 537；每科均满足单选≥25、多选≥7。
 
-## 从源码构建
+## 源码
 
 环境：JDK 17+（本工程用 JDK 21 验证）、Android SDK（platform android-34、build-tools 34.0.0）、Gradle 8.11.1。
 
@@ -69,8 +67,3 @@ gradle :app:assembleRelease     # 产物：app/build/outputs/apk/release/app-rel
 
 或用 Android Studio 直接打开 `android/` 目录运行。`release` 构建开启了 R8 压缩与资源压缩，并复用 debug 签名，方便直接安装。
 
-## 相关文档
-
-- [`docs/02-DESIGN.md`](docs/02-DESIGN.md)：设计 tokens 与走查记录（refactoring-ui-skill）
-- [`docs/03-学习页资料来源.md`](docs/03-学习页资料来源.md)：学习页各专题的资料来源
-- [`tools/bank/`](tools/bank)：五科题库源文件（TSV）
