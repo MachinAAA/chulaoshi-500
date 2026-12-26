@@ -20,12 +20,11 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshots.SnapshotStateList
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -35,6 +34,8 @@ import com.chjzh.quiz.data.BankData
 import com.chjzh.quiz.data.SoundFx
 import com.chjzh.quiz.study.StudyContent
 import com.chjzh.quiz.ui.HomeScreen
+import com.chjzh.quiz.ui.OverviewScreen
+import com.chjzh.quiz.ui.QuizMode
 import com.chjzh.quiz.ui.QuizScreen
 import com.chjzh.quiz.ui.ShortAnswerScreen
 import com.chjzh.quiz.ui.StudyScreen
@@ -60,9 +61,10 @@ class MainActivity : ComponentActivity() {
 sealed interface Nav {
     data object Home : Nav
     data class Subject(val id: String) : Nav
-    data class Quiz(val id: String, val wrongMode: Boolean) : Nav
+    data class Quiz(val id: String, val mode: QuizMode) : Nav
     data class WrongBook(val id: String) : Nav
     data class ShortAnswer(val id: String) : Nav
+    data class Overview(val id: String) : Nav
     data class Study(val id: String) : Nav
     data class StudyTopic(val id: String, val topicId: String) : Nav
 }
@@ -70,7 +72,7 @@ sealed interface Nav {
 @Composable
 fun QuizApp() {
     val ctx = LocalContext.current.applicationContext
-    // 题库在 IO 线程解析，避免首帧主线程解析 180KB JSON 造成启动卡顿
+    // 题库在 IO 线程解析，避免首帧主线程解析 JSON 造成启动卡顿
     val bankState = produceState<BankData?>(initialValue = null) {
         value = withContext(Dispatchers.IO) { Bank.get(ctx) }
     }
@@ -120,10 +122,12 @@ fun QuizApp() {
                         subject = subject,
                         wrong = wrong,
                         onBack = { pop() },
-                        onStartQuiz = { push(Nav.Quiz(nav.id, false)) },
-                        onWrongPractice = { push(Nav.Quiz(nav.id, true)) },
+                        onStartQuiz = { push(Nav.Quiz(nav.id, QuizMode.RANDOM)) },
+                        onSequential = { push(Nav.Quiz(nav.id, QuizMode.SEQUENTIAL)) },
+                        onWrongPractice = { push(Nav.Quiz(nav.id, QuizMode.WRONG)) },
                         onWrongBook = { push(Nav.WrongBook(nav.id)) },
                         onShortAnswer = { push(Nav.ShortAnswer(nav.id)) },
+                        onOverview = { push(Nav.Overview(nav.id)) },
                         onStudy = { push(Nav.Study(nav.id)) },
                         studyTopicCount = StudyContent.topicsFor(nav.id).size,
                     )
@@ -134,7 +138,7 @@ fun QuizApp() {
                     val wrong = wrongAll.filter { it.subjectId == nav.id }
                     QuizScreen(
                         subject = subject,
-                        wrongMode = nav.wrongMode,
+                        mode = nav.mode,
                         wrong = wrong,
                         soundOn = soundOn,
                         onExit = { pop() },
@@ -149,13 +153,18 @@ fun QuizApp() {
                         subject = subject,
                         wrong = wrong,
                         onBack = { pop() },
-                        onStartQuiz = { replaceTop(Nav.Quiz(nav.id, false)) },
+                        onStartQuiz = { replaceTop(Nav.Quiz(nav.id, QuizMode.RANDOM)) },
                     )
                 }
 
                 is Nav.ShortAnswer -> {
                     val subject = bank[nav.id] ?: bank.subjects.first()
                     ShortAnswerScreen(subject = subject, onBack = { pop() })
+                }
+
+                is Nav.Overview -> {
+                    val subject = bank[nav.id] ?: bank.subjects.first()
+                    OverviewScreen(subject = subject, onBack = { pop() })
                 }
 
                 is Nav.Study -> {

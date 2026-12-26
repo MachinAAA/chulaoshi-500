@@ -12,6 +12,7 @@ data class Question(
     val type: QType,
     val stem: String,
     val options: List<String>,
+    val optionNotes: List<String>,
     val answer: List<Int>,
     val answerText: String,
     val analysis: String,
@@ -63,6 +64,7 @@ object Bank {
                         else -> QType.SINGLE
                     }
                     val opts = q.optJSONArray("options")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList()
+                    val notes = q.optJSONArray("optionNotes")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList()
                     val ans = q.optJSONArray("answer")?.let { a -> List(a.length()) { a.getInt(it) } } ?: emptyList()
                     qs.add(
                         Question(
@@ -70,6 +72,7 @@ object Bank {
                             type = type,
                             stem = q.getString("stem"),
                             options = opts,
+                            optionNotes = notes,
                             answer = ans,
                             answerText = q.optString("answerText", ""),
                             analysis = q.optString("analysis", ""),

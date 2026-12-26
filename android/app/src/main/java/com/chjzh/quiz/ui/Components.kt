@@ -8,11 +8,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -31,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -217,4 +220,44 @@ fun SubjectTile(look: SubjectLook, size: Dp = 48.dp) {
 @Composable
 fun ScreenColumn(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = S.x4)) { content() }
+}
+
+/** 窗口宽度断点：<600dp 手机、600–839dp 小平板/折叠屏、≥840dp 大平板。 */
+enum class WindowClass { COMPACT, MEDIUM, EXPANDED }
+
+@Composable
+fun rememberWindowClass(): WindowClass {
+    val w = LocalConfiguration.current.screenWidthDp
+    return when {
+        w >= 840 -> WindowClass.EXPANDED
+        w >= 600 -> WindowClass.MEDIUM
+        else -> WindowClass.COMPACT
+    }
+}
+
+/** 居中限宽页面容器：宽屏下内容不超过 maxWidth 并水平居中，手机（< maxWidth）保持全宽。 */
+@Composable
+fun CenteredPage(maxWidth: Dp = 840.dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = maxWidth).fillMaxSize()) { content() }
+    }
+}
+
+@Composable
+fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(R.box),
+        color = if (selected) C.primaryTint else C.surface,
+        border = if (selected) androidx.compose.foundation.BorderStroke(1.5.dp, C.primary) else null,
+        modifier = Modifier.height(36.dp),
+    ) {
+        Row(Modifier.padding(horizontal = S.x3), verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                text,
+                style = T.tiny.copy(fontSize = 13.sp, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium),
+                color = if (selected) C.primaryInk else C.inkMuted,
+            )
+        }
+    }
 }

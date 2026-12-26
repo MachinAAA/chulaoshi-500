@@ -1,9 +1,9 @@
 package com.chjzh.quiz.ui
 
+import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -29,7 +29,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -37,9 +36,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,22 +53,24 @@ import com.chjzh.quiz.ui.theme.R
 import com.chjzh.quiz.ui.theme.S
 import com.chjzh.quiz.ui.theme.T
 import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
 import kotlin.math.roundToInt
+
+enum class QuizMode { RANDOM, WRONG, SEQUENTIAL }
 
 data class AnswerRecord(val q: Question, val selected: Set<Int>, val correct: Boolean, val gained: Int)
 
-private fun drawPool(subject: Subject, wrongMode: Boolean, wrong: List<WrongEntity>): List<Question> {
-    return if (!wrongMode) {
-        val s = subject.singles.shuffled().take(25)
-        val m = subject.multis.shuffled().take(7)
-        (s + m).shuffled()
-    } else {
+private fun drawPool(subject: Subject, mode: QuizMode, wrong: List<WrongEntity>): List<Question> = when (mode) {
+    QuizMode.RANDOM -> (subject.singles.shuffled().take(25) + subject.multis.shuffled().take(7)).shuffled()
+    QuizMode.WRONG -> {
         val ids = wrong.map { it.questionId }.toSet()
         subject.questions.filter { it.id in ids && it.type != QType.SHORT }.shuffled().take(32)
     }
+    QuizMode.SEQUENTIAL -> subject.questions.filter { it.type != QType.SHORT }
 }
 
-/** 计分：单选满分 1 分；多选全对 2 分、漏选（只选了正确项但没选全）得一半 1 分、错选 0 分。 */
+/** 计分：单选满分 1 分；多选全对 2 分、漏选（只选了正确项但没选全）得 1 分、错选 0 分。 */
 private fun judge(q: Question, sel: Set<Int>): Pair<Boolean, Int> {
     val ans = q.answer.toSet()
     return when (q.type) {
@@ -88,10 +89,54 @@ private fun judge(q: Question, sel: Set<Int>): Pair<Boolean, Int> {
 
 fun lettersOf(idx: Collection<Int>): String = idx.sorted().joinToString("、") { "ABCDE"[it].toString() }
 
+/* ---------- 顺序刷题进度持久化（题号 + 累计得分 + 本次错题） ---------- */
+
+private class SeqState(
+    val idx: Int, val gained: Int, val correct: Int, val wrong: Int,
+    val wrongs: List<Pair<String, Int>>,
+)
+
+private object SeqStore {
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences("quiz_prefs", Context.MODE_PRIVATE)
+    private fun key(sid: String) = "seq_$sid"
+
+    fun load(ctx: Context, sid: String): SeqState? {
+        val raw = prefs(ctx).getString(key(sid), null) ?: return null
+        return try {
+            val o = JSONObject(raw)
+            val arr = o.optJSONArray("wrongs") ?: JSONArray()
+            val ws = ArrayList<Pair<String, Int>>()
+            for (i in 0 until arr.length()) {
+                val p = arr.getJSONArray(i)
+                ws.add(p.getString(0) to p.getInt(1))
+            }
+            SeqState(o.getInt("idx"), o.getInt("gained"), o.getInt("correct"), o.getInt("wrong"), ws)
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    fun save(ctx: Context, sid: String, st: SeqState) {
+        val o = JSONObject()
+        o.put("idx", st.idx)
+        o.put("gained", st.gained)
+        o.put("correct", st.correct)
+        o.put("wrong", st.wrong)
+        val arr = JSONArray()
+        st.wrongs.forEach { (qid, pts) -> arr.put(JSONArray().put(qid).put(pts)) }
+        o.put("wrongs", arr)
+        prefs(ctx).edit().putString(key(sid), o.toString()).apply()
+    }
+
+    fun clear(ctx: Context, sid: String) {
+        prefs(ctx).edit().remove(key(sid)).apply()
+    }
+}
+
 @Composable
 fun QuizScreen(
     subject: Subject,
-    wrongMode: Boolean,
+    mode: QuizMode,
     wrong: List<WrongEntity>,
     soundOn: Boolean,
     onExit: () -> Unit,
@@ -100,28 +145,40 @@ fun QuizScreen(
     val ctx = LocalContext.current.applicationContext
     val scope = rememberCoroutineScope()
     var round by remember { mutableIntStateOf(0) }
-    val questions = remember(round) { drawPool(subject, wrongMode, wrong) }
+    val questions = remember(round) { drawPool(subject, mode, wrong) }
+    val init = remember(round) { if (mode == QuizMode.SEQUENTIAL) SeqStore.load(ctx, subject.id) else null }
+    val startIdx = init?.idx?.takeIf { it in 0 until questions.size } ?: 0
 
-    var idx by remember(round) { mutableIntStateOf(0) }
+    var idx by remember(round) { mutableIntStateOf(startIdx) }
     var selected by remember(round) { mutableStateOf(setOf<Int>()) }
     var judged by remember(round) { mutableStateOf(false) }
     var wasCorrect by remember(round) { mutableStateOf(false) }
-    var gainedTotal by remember(round) { mutableIntStateOf(0) }
-    var correctCount by remember(round) { mutableIntStateOf(0) }
-    var wrongCount by remember(round) { mutableIntStateOf(0) }
+    var lastGained by remember(round) { mutableIntStateOf(0) }
+    var gainedTotal by remember(round) { mutableIntStateOf(init?.gained ?: 0) }
+    var correctCount by remember(round) { mutableIntStateOf(init?.correct ?: 0) }
+    var wrongCount by remember(round) { mutableIntStateOf(init?.wrong ?: 0) }
     var finished by remember(round) { mutableStateOf(false) }
-    val records = remember(round) { mutableStateListOf<AnswerRecord>() }
+    val wrongItems = remember(round) {
+        mutableStateListOf<AnswerRecord>().apply {
+            init?.wrongs?.forEach { (qid, pts) ->
+                questions.firstOrNull { it.id == qid }?.let { add(AnswerRecord(it, emptySet(), false, pts)) }
+            }
+        }
+    }
     var showExitDialog by remember { mutableStateOf(false) }
+    var showRestartDialog by remember { mutableStateOf(false) }
 
     if (questions.isEmpty()) {
-        Column(Modifier.fillMaxSize()) {
-            TopBar(title = subject.name, subtitle = "刷错题", onBack = onExit)
-            EmptyState(
-                title = "还没有错题",
-                desc = "先去“开始刷题”做一组，答错的题会自动收进这里。",
-                actionText = "返回科目页",
-                onAction = onExit,
-            )
+        CenteredPage(720.dp) {
+            Column(Modifier.fillMaxSize()) {
+                TopBar(title = subject.name, onBack = onExit)
+                EmptyState(
+                    title = "还没有错题",
+                    desc = "答错的题会自动记入错题本。",
+                    actionText = "返回科目页",
+                    onAction = onExit,
+                )
+            }
         }
         return
     }
@@ -136,6 +193,7 @@ fun QuizScreen(
         wasCorrect = ok
         judged = true
         selected = sel
+        lastGained = pts
         gainedTotal += pts
         if (ok) {
             correctCount += 1
@@ -143,10 +201,21 @@ fun QuizScreen(
         } else {
             wrongCount += 1
             SoundFx.playWrong(soundOn)
+            wrongItems.add(AnswerRecord(q, sel, false, pts))
         }
-        records.add(AnswerRecord(q, sel, ok, pts))
         scope.launch {
             if (ok) WrongRepo.markCorrected(ctx, q.id) else WrongRepo.recordWrong(ctx, subject.id, q.id)
+        }
+        if (mode == QuizMode.SEQUENTIAL) {
+            val nextIdx = idx + 1
+            if (nextIdx < questions.size) {
+                SeqStore.save(
+                    ctx, subject.id,
+                    SeqState(nextIdx, gainedTotal, correctCount, wrongCount, wrongItems.map { it.q.id to it.gained }),
+                )
+            } else {
+                SeqStore.clear(ctx, subject.id)
+            }
         }
     }
 
@@ -162,107 +231,119 @@ fun QuizScreen(
     }
 
     if (finished) {
-        val rawMax = records.fold(0) { acc, rec ->
-            acc + when (rec.q.type) { QType.SINGLE -> 1; QType.MULTI -> 2; else -> 0 }
+        val rawMax = questions.fold(0) { acc, qq ->
+            acc + when (qq.type) { QType.SINGLE -> 1; QType.MULTI -> 2; else -> 0 }
         }
-        val accuracy = if (questions.isEmpty()) 0 else (correctCount * 100f / questions.size).roundToInt()
+        val accuracy = (correctCount * 100f / questions.size).roundToInt()
         val score = if (rawMax == 0) 0 else (gainedTotal * 100f / rawMax).roundToInt()
-        ResultView(
-            subject = subject,
-            wrongMode = wrongMode,
-            questions = questions,
-            records = records.toList(),
-            score = score,
-            rawScore = gainedTotal,
-            rawMax = rawMax,
-            accuracy = accuracy,
-            correctCount = correctCount,
-            wrongCount = wrongCount,
-            onRetry = { round += 1 },
-            onOpenWrongBook = onOpenWrongBook,
-            onExit = onExit,
-        )
+        CenteredPage(720.dp) {
+            ResultView(
+                subject = subject,
+                mode = mode,
+                questions = questions,
+                wrongs = wrongItems.toList(),
+                score = score,
+                rawScore = gainedTotal,
+                rawMax = rawMax,
+                accuracy = accuracy,
+                correctCount = correctCount,
+                wrongCount = wrongCount,
+                onRetry = {
+                    if (mode == QuizMode.SEQUENTIAL) SeqStore.clear(ctx, subject.id)
+                    round += 1
+                },
+                onOpenWrongBook = onOpenWrongBook,
+                onExit = onExit,
+            )
+        }
         return
     }
 
     // ---- 答题界面 ----
-    Column(Modifier.fillMaxSize()) {
-        TopBar(
-            title = subject.name,
-            subtitle = "第 ${idx + 1} / ${questions.size} 题 · 已答对 $correctCount",
-            onBack = { showExitDialog = true },
-            actions = {
-                if (!wrongMode) Badge("原始分 $gainedTotal", C.primaryTint, C.primaryInk)
-            },
-        )
-        LinearProgressIndicator(
-            progress = { (idx + if (judged) 1f else 0.35f) / questions.size },
-            modifier = Modifier.fillMaxWidth().padding(horizontal = S.x4).height(6.dp),
-            color = C.primaryBar, trackColor = C.line,
-        )
-
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                .padding(horizontal = S.x4).padding(top = S.x4, bottom = S.x6),
-        ) {
-            Badge(
-                if (q.type == QType.MULTI) "多选" else if (q.type == QType.SINGLE) "单选" else "简答",
-                if (q.type == QType.MULTI) C.warningTint else C.primaryTint,
-                if (q.type == QType.MULTI) C.warningInk else C.primaryInk,
-            )
-            Spacer(Modifier.height(S.x3))
-            Text(q.stem, style = T.h3.copy(fontSize = 19.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
-
-            Spacer(Modifier.height(S.x4))
-            q.options.forEachIndexed { i, opt ->
-                val state = optionState(q, i, selected, judged, wasCorrect)
-                OptionRow(
-                    letter = "ABCDE"[i].toString(),
-                    text = opt,
-                    state = state,
-                    enabled = !judged,
-                    onClick = {
-                        if (judged) return@OptionRow
-                        if (q.type == QType.SINGLE) {
-                            submit(setOf(i))
-                        } else {
-                            selected = if (i in selected) selected - i else selected + i
+    CenteredPage(720.dp) {
+        Column(Modifier.fillMaxSize()) {
+            TopBar(
+                title = subject.name,
+                subtitle = "第 ${idx + 1} / ${questions.size} 题 · 已答对 $correctCount",
+                onBack = { showExitDialog = true },
+                actions = {
+                    if (mode == QuizMode.SEQUENTIAL) {
+                        Surface(
+                            onClick = { showRestartDialog = true },
+                            shape = RoundedCornerShape(R.box),
+                            color = C.surface,
+                        ) {
+                            Box(Modifier.padding(horizontal = S.x3, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                                Text("重来", style = T.tiny.copy(fontWeight = FontWeight.SemiBold), color = C.ink2)
+                            }
                         }
-                    },
+                    } else {
+                        Badge("原始分 $gainedTotal", C.primaryTint, C.primaryInk)
+                    }
+                },
+            )
+            LinearProgressIndicator(
+                progress = { (idx + if (judged) 1f else 0.35f) / questions.size },
+                modifier = Modifier.fillMaxWidth().padding(horizontal = S.x4).height(6.dp),
+                color = C.primaryBar, trackColor = C.line,
+            )
+
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = S.x4).padding(top = S.x4, bottom = S.x6),
+            ) {
+                Badge(
+                    if (q.type == QType.MULTI) "多选" else if (q.type == QType.SINGLE) "单选" else "简答",
+                    if (q.type == QType.MULTI) C.warningTint else C.primaryTint,
+                    if (q.type == QType.MULTI) C.warningInk else C.primaryInk,
                 )
                 Spacer(Modifier.height(S.x3))
+                Text(q.stem, style = T.h3.copy(fontSize = 19.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
+
+                Spacer(Modifier.height(S.x4))
+                q.options.forEachIndexed { i, opt ->
+                    val state = optionState(q, i, selected, judged)
+                    OptionRow(
+                        letter = "ABCDE"[i].toString(),
+                        text = opt,
+                        state = state,
+                        enabled = !judged,
+                        onClick = {
+                            if (judged) return@OptionRow
+                            if (q.type == QType.SINGLE) {
+                                submit(setOf(i))
+                            } else {
+                                selected = if (i in selected) selected - i else selected + i
+                            }
+                        },
+                    )
+                    Spacer(Modifier.height(S.x3))
+                }
+
+                if (judged) {
+                    Spacer(Modifier.height(S.x1))
+                    val partial = q.type == QType.MULTI && !wasCorrect && lastGained == 1
+                    FeedbackCard(correct = wasCorrect, partial = partial, gained = lastGained, q = q, selected = selected)
+                }
             }
 
-            if (judged) {
-                Spacer(Modifier.height(S.x1))
-                val partial = q.type == QType.MULTI && !wasCorrect && records.lastOrNull()?.gained == 1
-                FeedbackCard(
-                    correct = wasCorrect,
-                    partial = partial,
-                    gained = records.lastOrNull()?.gained ?: 0,
-                    q = q,
-                    selected = selected,
-                )
-            }
-        }
-
-        // 底部主操作：多选待确认时显示“确定”，判题后显示“下一题”；单选未判时不显示提示文字
-        val needBar = judged || (!judged && q.type == QType.MULTI)
-        if (needBar) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = S.x4, vertical = S.x3)) {
-                if (!judged) {
-                    AppButton(
-                        text = "确定",
-                        onClick = { submit(selected) },
-                        enabled = selected.isNotEmpty(),
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                } else {
-                    AppButton(
-                        text = if (idx + 1 < questions.size) "下一题" else "查看结果",
-                        onClick = { next() },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+            val needBar = judged || (!judged && q.type == QType.MULTI)
+            if (needBar) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = S.x4, vertical = S.x3)) {
+                    if (!judged) {
+                        AppButton(
+                            text = "确定",
+                            onClick = { submit(selected) },
+                            enabled = selected.isNotEmpty(),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    } else {
+                        AppButton(
+                            text = if (idx + 1 < questions.size) "下一题" else "查看结果",
+                            onClick = { next() },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }
@@ -270,19 +351,34 @@ fun QuizScreen(
 
     if (showExitDialog) {
         ConfirmDialog(
-            title = "退出本次练习？",
-            text = "已答错的题已自动记入错题本；本次进度和未提交的得分不会保留。",
+            title = if (mode == QuizMode.SEQUENTIAL) "退出顺序刷题？" else "退出本次练习？",
+            text = if (mode == QuizMode.SEQUENTIAL) "进度与已得分数已保存，下次进入自动从下一题继续；答错的题已记入错题本。"
+            else "已答错的题已自动记入错题本；本次进度和未提交的得分不会保留。",
             confirmText = "退出",
             destructive = true,
             onConfirm = { showExitDialog = false; onExit() },
             onDismiss = { showExitDialog = false },
         )
     }
+    if (showRestartDialog) {
+        ConfirmDialog(
+            title = "从头重刷？",
+            text = "当前顺序刷题进度与得分将清零，从第 1 题重新开始。已记入错题本的错题不受影响。",
+            confirmText = "重新开始",
+            destructive = true,
+            onConfirm = {
+                showRestartDialog = false
+                SeqStore.clear(ctx, subject.id)
+                round += 1
+            },
+            onDismiss = { showRestartDialog = false },
+        )
+    }
 }
 
 enum class OptState { DEFAULT, SELECTED, CORRECT, WRONG_SELECTED, DIMMED }
 
-private fun optionState(q: Question, i: Int, selected: Set<Int>, judged: Boolean, wasCorrect: Boolean): OptState {
+private fun optionState(q: Question, i: Int, selected: Set<Int>, judged: Boolean): OptState {
     if (!judged) return if (i in selected) OptState.SELECTED else OptState.DEFAULT
     val isAns = i in q.answer
     return when {
@@ -364,8 +460,33 @@ private fun FeedbackCard(correct: Boolean, partial: Boolean, gained: Int, q: Que
                         if (q.type == QType.MULTI && !correct && selected.isNotEmpty()) "    你的选择：" + lettersOf(selected) else "",
                     style = T.caption.copy(fontWeight = FontWeight.Medium), color = soft,
                 )
+
+                // 逐项解析：每个选项为什么对 / 为什么错
+                if (q.optionNotes.size == q.options.size) {
+                    Spacer(Modifier.height(S.x2))
+                    Text("逐项解析", style = T.tiny.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp), color = deep)
+                    Spacer(Modifier.height(2.dp))
+                    q.options.forEachIndexed { i, opt ->
+                        val isAns = i in q.answer
+                        val mine = i in selected
+                        val mark = if (isAns) "✓" else "✕"
+                        val label = "ABCDE"[i]
+                        val tail = if (mine) "（你选的）" else ""
+                        val rowColor = if (isAns) C.successDeep else if (mine) C.dangerInk else C.inkMuted
+                        val weight = if (isAns || mine) FontWeight.Medium else FontWeight.Normal
+                        Text(
+                            "$mark $label. $opt$tail —— ${q.optionNotes[i]}",
+                            style = T.caption.copy(fontSize = 13.5.sp, lineHeight = 21.sp, fontWeight = weight),
+                            color = rowColor,
+                        )
+                        Spacer(Modifier.height(2.dp))
+                    }
+                }
+
                 if (q.analysis.isNotBlank()) {
                     Spacer(Modifier.height(S.x1))
+                    Text("解析", style = T.tiny.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.8.sp), color = deep)
+                    Spacer(Modifier.height(2.dp))
                     Text(q.analysis, style = T.caption.copy(fontSize = 14.sp, lineHeight = 22.sp), color = deep)
                 }
             }
@@ -376,9 +497,9 @@ private fun FeedbackCard(correct: Boolean, partial: Boolean, gained: Int, q: Que
 @Composable
 private fun ResultView(
     subject: Subject,
-    wrongMode: Boolean,
+    mode: QuizMode,
     questions: List<Question>,
-    records: List<AnswerRecord>,
+    wrongs: List<AnswerRecord>,
     score: Int,
     rawScore: Int,
     rawMax: Int,
@@ -390,6 +511,7 @@ private fun ResultView(
     onExit: () -> Unit,
 ) {
     val passed = score >= 85
+    val wrongMode = mode == QuizMode.WRONG
     Column(Modifier.fillMaxSize()) {
         TopBar(title = if (wrongMode) "刷错题结果" else "本次成绩", subtitle = subject.name, onBack = onExit)
         Column(
@@ -427,19 +549,17 @@ private fun ResultView(
                 }
             }
 
-            // 主操作紧跟成绩卡：不用翻过整份错题回顾才够得到“再刷一组”
             Spacer(Modifier.height(S.x4))
-            AppButton("再刷一组", onClick = onRetry, modifier = Modifier.fillMaxWidth())
+            AppButton(if (mode == QuizMode.SEQUENTIAL) "重新刷一遍" else "再刷一组", onClick = onRetry, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(S.x3))
             AppButton("查看错题本", onClick = onOpenWrongBook, kind = BtnKind.SECONDARY, modifier = Modifier.fillMaxWidth())
             Spacer(Modifier.height(S.x1))
             AppButton("返回科目页", onClick = onExit, kind = BtnKind.TEXT, modifier = Modifier.fillMaxWidth())
 
-            val wrongRecords = records.filter { !it.correct }
-            if (wrongRecords.isNotEmpty()) {
+            if (wrongs.isNotEmpty()) {
                 Spacer(Modifier.height(S.x6))
-                SectionLabel("答错 ${wrongRecords.size} 题（已存入错题本）")
-                wrongRecords.forEach { rec ->
+                SectionLabel("答错 ${wrongs.size} 题（已存入错题本）")
+                wrongs.forEach { rec ->
                     WhiteCard(modifier = Modifier.fillMaxWidth().padding(bottom = S.x3), padding = S.x3) {
                         Column {
                             Row(verticalAlignment = Alignment.Top) {
@@ -456,8 +576,7 @@ private fun ResultView(
                     }
                 }
             }
-
+            Spacer(Modifier.height(S.x6))
         }
     }
 }
-

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.chjzh.quiz.data.BankData
+import com.chjzh.quiz.data.QType
 import com.chjzh.quiz.data.Subject
 import com.chjzh.quiz.data.WrongEntity
 import com.chjzh.quiz.ui.theme.C
@@ -36,8 +37,8 @@ import com.chjzh.quiz.ui.theme.S
 import com.chjzh.quiz.ui.theme.T
 
 /**
- * 首页（v1.1.0）：标题 + 音效开关 + 总览卡 + 科目列表（字块、科目名、题量、错题徽标）。
- * 不放科目描述、页脚提示等说明性文案。
+ * 首页：标题 + 音效开关 + 总览卡 + 科目列表。
+ * 平板适配：内容居中限宽 1000dp；宽屏（≥600dp）科目卡 2 列，手机单列。
  */
 @Composable
 fun HomeScreen(
@@ -47,40 +48,57 @@ fun HomeScreen(
     onToggleSound: () -> Unit,
     onOpenSubject: (String) -> Unit,
 ) {
+    val wc = rememberWindowClass()
     val totalWrong = wrongAll.size
-    Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-            .padding(horizontal = S.x4, vertical = S.x4),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("褚老师精选500题", style = T.h1.copy(fontSize = 25.sp, lineHeight = 32.sp), maxLines = 1)
-                Spacer(Modifier.height(S.x1))
-                Text("5 科 · ${bank.totalQuestions} 题", style = T.caption)
+    CenteredPage(1000.dp) {
+        Column(
+            modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                .padding(horizontal = S.x4, vertical = S.x4),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("褚老师精选500题", style = T.h1.copy(fontSize = 25.sp, lineHeight = 32.sp), maxLines = 1)
+                    Spacer(Modifier.height(S.x1))
+                    Text("5 科 · ${bank.totalQuestions} 题", style = T.caption)
+                }
+                Spacer(Modifier.width(S.x2))
+                SoundToggle(soundOn, onToggleSound)
             }
-            Spacer(Modifier.width(S.x2))
-            SoundToggle(soundOn, onToggleSound)
-        }
 
-        Spacer(Modifier.height(S.x6))
+            Spacer(Modifier.height(S.x6))
 
-        WhiteCard(modifier = Modifier.fillMaxWidth(), padding = S.x4) {
-            Row(Modifier.fillMaxWidth()) {
-                Stat(Modifier.weight(1f), bank.subjects.size.toString(), "科目")
-                Stat(Modifier.weight(1f), bank.totalQuestions.toString(), "题目总数")
-                Stat(Modifier.weight(1f), totalWrong.toString(), "错题")
+            WhiteCard(modifier = Modifier.fillMaxWidth(), padding = S.x4) {
+                Row(Modifier.fillMaxWidth()) {
+                    Stat(Modifier.weight(1f), bank.subjects.size.toString(), "科目")
+                    Stat(Modifier.weight(1f), bank.totalQuestions.toString(), "题目总数")
+                    Stat(Modifier.weight(1f), totalWrong.toString(), "错题")
+                }
             }
-        }
 
-        Spacer(Modifier.height(S.x6))
-        SectionLabel("选择科目")
+            Spacer(Modifier.height(S.x6))
+            SectionLabel("选择科目")
 
-        bank.subjects.forEach { subject ->
-            val count = wrongAll.count { it.subjectId == subject.id }
-            SubjectCard(subject, count) { onOpenSubject(subject.id) }
-            Spacer(Modifier.height(S.x3))
+            val cards: @Composable (Subject) -> Unit = { subject ->
+                val count = wrongAll.count { it.subjectId == subject.id }
+                SubjectCard(subject, count) { onOpenSubject(subject.id) }
+            }
+            if (wc == WindowClass.COMPACT) {
+                bank.subjects.forEach {
+                    cards(it)
+                    Spacer(Modifier.height(S.x3))
+                }
+            } else {
+                Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(S.x3)) {
+                    bank.subjects.chunked(2).forEach { row ->
+                        Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(S.x3)) {
+                            row.forEach { s -> Box(Modifier.weight(1f)) { cards(s) } }
+                            if (row.size == 1) Spacer(Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(S.x4))
         }
-        Spacer(Modifier.height(S.x4))
     }
 }
 
@@ -139,43 +157,71 @@ private fun SubjectCard(subject: Subject, wrongCount: Int, onClick: () -> Unit) 
     }
 }
 
-/** 科目页：主操作为“开始刷题”实心主色卡，其余四项为白卡入口（标题 + 数量）。 */
+private data class EntryItem(val glyph: String, val title: String, val trailing: String, val onClick: () -> Unit)
+
+/** 科目页：主操作“开始刷题”实心主色卡；其余 6 项为白卡入口（标题 + 数量），宽屏 2 列。 */
 @Composable
 fun SubjectScreen(
     subject: Subject,
     wrong: List<WrongEntity>,
     onBack: () -> Unit,
     onStartQuiz: () -> Unit,
+    onSequential: () -> Unit,
     onWrongPractice: () -> Unit,
     onWrongBook: () -> Unit,
     onShortAnswer: () -> Unit,
+    onOverview: () -> Unit,
     onStudy: () -> Unit,
     studyTopicCount: Int,
 ) {
+    val wc = rememberWindowClass()
     val look = subjectLook(subject.id)
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        Spacer(Modifier.height(S.x2))
-        TopBar(title = subject.name, onBack = onBack)
-        Column(Modifier.padding(horizontal = S.x4)) {
+    val objectiveCount = subject.questions.count { it.type != QType.SHORT }
+    val entries = listOf(
+        EntryItem("顺", "顺序刷题", "$objectiveCount 题", onSequential),
+        EntryItem("刷", "刷错题", "${wrong.size} 题", onWrongPractice),
+        EntryItem("本", "错题本", "${wrong.size} 题", onWrongBook),
+        EntryItem("答", "简答题特训", "${subject.shorts.size} 张", onShortAnswer),
+        EntryItem("览", "题目总览", "${subject.questions.size} 题", onOverview),
+        EntryItem("学", "学习页", "$studyTopicCount 个专题", onStudy),
+    )
+    CenteredPage(1000.dp) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(S.x2))
-            StartCard(subject, onClick = onStartQuiz)
+            TopBar(title = subject.name, onBack = onBack)
+            Column(Modifier.padding(horizontal = S.x4)) {
+                Spacer(Modifier.height(S.x2))
+                StartCard(onClick = onStartQuiz)
 
-            Spacer(Modifier.height(S.x6))
-            SectionLabel("其他练习")
-            EntryCard(look, "刷", "刷错题", "${wrong.size} 题", onWrongPractice)
-            Spacer(Modifier.height(S.x3))
-            EntryCard(look, "本", "错题本", "${wrong.size} 题", onWrongBook)
-            Spacer(Modifier.height(S.x3))
-            EntryCard(look, "答", "简答题特训", "${subject.shorts.size} 张", onShortAnswer)
-            Spacer(Modifier.height(S.x3))
-            EntryCard(look, "学", "学习页", "$studyTopicCount 个专题", onStudy)
-            Spacer(Modifier.height(S.x6))
+                Spacer(Modifier.height(S.x6))
+                SectionLabel("其他练习")
+                if (wc == WindowClass.COMPACT) {
+                    entries.forEach { e ->
+                        EntryCard(look, e.glyph, e.title, e.trailing, e.onClick)
+                        Spacer(Modifier.height(S.x3))
+                    }
+                } else {
+                    Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(S.x3)) {
+                        entries.chunked(2).forEach { row ->
+                            Row(horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(S.x3)) {
+                                row.forEach { e ->
+                                    Box(Modifier.weight(1f)) {
+                                        EntryCard(look, e.glyph, e.title, e.trailing, e.onClick, Modifier.fillMaxWidth())
+                                    }
+                                }
+                                if (row.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(S.x6))
+            }
         }
     }
 }
 
 @Composable
-private fun StartCard(subject: Subject, onClick: () -> Unit) {
+private fun StartCard(onClick: () -> Unit) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(R.box),
@@ -220,16 +266,18 @@ fun EntryCard(
     title: String,
     trailing: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    WhiteCard(modifier = Modifier.fillMaxWidth(), padding = S.x4, onClick = onClick) {
+    WhiteCard(modifier = modifier.fillMaxWidth(), padding = S.x4, onClick = onClick) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 Modifier.size(44.dp).background(look.tint, RoundedCornerShape(R.box)),
                 contentAlignment = Alignment.Center,
             ) { Text(glyph, fontSize = 19.sp, fontWeight = FontWeight.Bold, color = look.ink) }
             Spacer(Modifier.width(S.x3))
-            Text(title, style = T.h3, modifier = Modifier.weight(1f))
-            Text(trailing, style = T.tiny.copy(fontWeight = FontWeight.SemiBold), color = C.ink2)
+            Text(title, style = T.h3, modifier = Modifier.weight(1f), maxLines = 1)
+            Spacer(Modifier.width(S.x1))
+            Text(trailing, style = T.tiny.copy(fontWeight = FontWeight.SemiBold), color = C.ink2, maxLines = 1)
             Icon(Icons.Default.KeyboardArrowRight, contentDescription = null, tint = C.inkFaint, modifier = Modifier.size(20.dp))
         }
     }
