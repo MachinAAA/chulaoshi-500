@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,8 +31,9 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -70,6 +73,12 @@ private fun drawPool(subject: Subject, mode: QuizMode, wrong: List<WrongEntity>)
     QuizMode.SEQUENTIAL -> subject.questions.filter { it.type != QType.SHORT }
 }
 
+private fun maxPoints(q: Question): Int = when (q.type) {
+    QType.SINGLE -> 1
+    QType.MULTI -> 2
+    else -> 0
+}
+
 /** 计分：单选满分 1 分；多选全对 2 分、漏选（只选了正确项但没选全）得 1 分、错选 0 分。 */
 private fun judge(q: Question, sel: Set<Int>): Pair<Boolean, Int> {
     val ans = q.answer.toSet()
@@ -89,42 +98,35 @@ private fun judge(q: Question, sel: Set<Int>): Pair<Boolean, Int> {
 
 fun lettersOf(idx: Collection<Int>): String = idx.sorted().joinToString("、") { "ABCDE"[it].toString() }
 
-/* ---------- 顺序刷题进度持久化（题号 + 累计得分 + 本次错题） ---------- */
-
-private class SeqState(
-    val idx: Int, val gained: Int, val correct: Int, val wrong: Int,
-    val wrongs: List<Pair<String, Int>>,
-)
+/* ---------- 顺序刷题按题存档（v2）：已答题目 → (题目id, 选项位掩码, 得分) ---------- */
 
 private object SeqStore {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("quiz_prefs", Context.MODE_PRIVATE)
     private fun key(sid: String) = "seq_$sid"
 
-    fun load(ctx: Context, sid: String): SeqState? {
+    fun load(ctx: Context, sid: String): List<Triple<String, Int, Int>>? {
         val raw = prefs(ctx).getString(key(sid), null) ?: return null
         return try {
             val o = JSONObject(raw)
-            val arr = o.optJSONArray("wrongs") ?: JSONArray()
-            val ws = ArrayList<Pair<String, Int>>()
+            if (o.optInt("v", 0) != 2) return null
+            val arr = o.optJSONArray("r") ?: JSONArray()
+            val out = ArrayList<Triple<String, Int, Int>>()
             for (i in 0 until arr.length()) {
                 val p = arr.getJSONArray(i)
-                ws.add(p.getString(0) to p.getInt(1))
+                out.add(Triple(p.getString(0), p.getInt(1), p.getInt(2)))
             }
-            SeqState(o.getInt("idx"), o.getInt("gained"), o.getInt("correct"), o.getInt("wrong"), ws)
+            out
         } catch (e: Exception) {
             null
         }
     }
 
-    fun save(ctx: Context, sid: String, st: SeqState) {
+    fun save(ctx: Context, sid: String, records: List<Triple<String, Int, Int>>) {
         val o = JSONObject()
-        o.put("idx", st.idx)
-        o.put("gained", st.gained)
-        o.put("correct", st.correct)
-        o.put("wrong", st.wrong)
+        o.put("v", 2)
         val arr = JSONArray()
-        st.wrongs.forEach { (qid, pts) -> arr.put(JSONArray().put(qid).put(pts)) }
-        o.put("wrongs", arr)
+        records.forEach { (qid, mask, gained) -> arr.put(JSONArray().put(qid).put(mask).put(gained)) }
+        o.put("r", arr)
         prefs(ctx).edit().putString(key(sid), o.toString()).apply()
     }
 
@@ -132,6 +134,8 @@ private object SeqStore {
         prefs(ctx).edit().remove(key(sid)).apply()
     }
 }
+
+private fun maskOf(sel: Set<Int>): Int = sel.fold(0) { acc, i -> acc or (1 shl i) }
 
 @Composable
 fun QuizScreen(
@@ -146,25 +150,29 @@ fun QuizScreen(
     val scope = rememberCoroutineScope()
     var round by remember { mutableIntStateOf(0) }
     val questions = remember(round) { drawPool(subject, mode, wrong) }
-    val init = remember(round) { if (mode == QuizMode.SEQUENTIAL) SeqStore.load(ctx, subject.id) else null }
-    val startIdx = init?.idx?.takeIf { it in 0 until questions.size } ?: 0
+    val initRecords = remember(round) { if (mode == QuizMode.SEQUENTIAL) SeqStore.load(ctx, subject.id) else null }
 
-    var idx by remember(round) { mutableIntStateOf(startIdx) }
-    var selected by remember(round) { mutableStateOf(setOf<Int>()) }
-    var judged by remember(round) { mutableStateOf(false) }
-    var wasCorrect by remember(round) { mutableStateOf(false) }
-    var lastGained by remember(round) { mutableIntStateOf(0) }
-    var gainedTotal by remember(round) { mutableIntStateOf(init?.gained ?: 0) }
-    var correctCount by remember(round) { mutableIntStateOf(init?.correct ?: 0) }
-    var wrongCount by remember(round) { mutableIntStateOf(init?.wrong ?: 0) }
-    var finished by remember(round) { mutableStateOf(false) }
-    val wrongItems = remember(round) {
-        mutableStateListOf<AnswerRecord>().apply {
-            init?.wrongs?.forEach { (qid, pts) ->
-                questions.firstOrNull { it.id == qid }?.let { add(AnswerRecord(it, emptySet(), false, pts)) }
+    // 已判题结果（按题目保存，可跨页只读回看）；未判的多选勾选暂存在 pending
+    val results = remember(round) {
+        mutableStateMapOf<String, AnswerRecord>().apply {
+            initRecords?.forEach { rec ->
+                val qq = questions.firstOrNull { it.id == rec.first } ?: return@forEach
+                val sel = qq.options.indices.filter { (rec.second shr it) and 1 == 1 }.toSet()
+                put(qq.id, AnswerRecord(qq, sel, rec.third == maxPoints(qq), rec.third))
             }
         }
     }
+    val pending = remember(round) { mutableStateMapOf<String, Set<Int>>() }
+    val startPage = remember(round) {
+        if (initRecords != null && initRecords.isNotEmpty()) {
+            val firstUnanswered = questions.indexOfFirst { qq -> initRecords.none { it.first == qq.id } }
+            if (firstUnanswered >= 0) firstUnanswered else 0
+        } else 0
+    }
+    val initComplete = remember(round) {
+        mode == QuizMode.SEQUENTIAL && !initRecords.isNullOrEmpty() && questions.all { qq -> initRecords.any { it.first == qq.id } }
+    }
+    var finished by remember(round) { mutableStateOf(initComplete) }
     var showExitDialog by remember { mutableStateOf(false) }
     var showRestartDialog by remember { mutableStateOf(false) }
 
@@ -183,57 +191,40 @@ fun QuizScreen(
         return
     }
 
-    BackHandler { if (finished) onExit() else showExitDialog = true }
+    val answered = results.size
+    val allDone = answered == questions.size
+    val correctCount = results.values.count { it.correct }
+    val wrongCount = answered - correctCount
+    val gainedTotal = results.values.fold(0) { acc, r -> acc + r.gained }
 
-    val q = questions[idx.coerceAtMost(questions.lastIndex)]
-
-    fun submit(sel: Set<Int>) {
-        if (judged) return
-        val (ok, pts) = judge(q, sel)
-        wasCorrect = ok
-        judged = true
-        selected = sel
-        lastGained = pts
-        gainedTotal += pts
-        if (ok) {
-            correctCount += 1
-            SoundFx.playCorrect(soundOn)
-        } else {
-            wrongCount += 1
-            SoundFx.playWrong(soundOn)
-            wrongItems.add(AnswerRecord(q, sel, false, pts))
-        }
-        scope.launch {
-            if (ok) WrongRepo.markCorrected(ctx, q.id) else WrongRepo.recordWrong(ctx, subject.id, q.id)
-        }
+    fun writeSeq() {
         if (mode == QuizMode.SEQUENTIAL) {
-            val nextIdx = idx + 1
-            if (nextIdx < questions.size) {
-                SeqStore.save(
-                    ctx, subject.id,
-                    SeqState(nextIdx, gainedTotal, correctCount, wrongCount, wrongItems.map { it.q.id to it.gained }),
-                )
-            } else {
-                SeqStore.clear(ctx, subject.id)
-            }
+            SeqStore.save(ctx, subject.id, results.values.map { Triple(it.q.id, maskOf(it.selected), it.gained) })
         }
     }
 
-    fun next() {
-        if (idx + 1 < questions.size) {
-            idx += 1
-            selected = emptySet()
-            judged = false
-            wasCorrect = false
-        } else {
-            finished = true
+    fun submitFor(qq: Question, sel: Set<Int>) {
+        if (results.containsKey(qq.id)) return
+        val (ok, pts) = judge(qq, sel)
+        results[qq.id] = AnswerRecord(qq, sel, ok, pts)
+        pending.remove(qq.id)
+        if (ok) SoundFx.playCorrect(soundOn) else SoundFx.playWrong(soundOn)
+        scope.launch {
+            if (ok) WrongRepo.markCorrected(ctx, qq.id) else WrongRepo.recordWrong(ctx, subject.id, qq.id)
         }
+        writeSeq()
     }
+
+    fun exitResult() {
+        if (mode == QuizMode.SEQUENTIAL) SeqStore.clear(ctx, subject.id)
+        onExit()
+    }
+
+    BackHandler { if (finished) exitResult() else showExitDialog = true }
 
     if (finished) {
-        val rawMax = questions.fold(0) { acc, qq ->
-            acc + when (qq.type) { QType.SINGLE -> 1; QType.MULTI -> 2; else -> 0 }
-        }
+        val wrongs = questions.mapNotNull { results[it.id] }.filter { !it.correct }
+        val rawMax = questions.fold(0) { acc, qq -> acc + maxPoints(qq) }
         val accuracy = (correctCount * 100f / questions.size).roundToInt()
         val score = if (rawMax == 0) 0 else (gainedTotal * 100f / rawMax).roundToInt()
         CenteredPage(720.dp) {
@@ -241,7 +232,7 @@ fun QuizScreen(
                 subject = subject,
                 mode = mode,
                 questions = questions,
-                wrongs = wrongItems.toList(),
+                wrongs = wrongs,
                 score = score,
                 rawScore = gainedTotal,
                 rawMax = rawMax,
@@ -253,18 +244,33 @@ fun QuizScreen(
                     round += 1
                 },
                 onOpenWrongBook = onOpenWrongBook,
-                onExit = onExit,
+                onExit = { exitResult() },
             )
         }
         return
     }
 
-    // ---- 答题界面 ----
+    // ---- 答题界面：HorizontalPager 左右滑动；已答题只读回看，未答题可作答 ----
+    // key(round)：重来/重新刷一遍时重建 PagerState（rememberPagerState 内部 rememberSaveable，不会随 round 自动重置）
+    key(round) {
+    val pager = rememberPagerState(initialPage = startPage.coerceIn(0, questions.lastIndex), pageCount = { questions.size })
+
+    fun jumpToNextUnanswered() {
+        val n = questions.size
+        for (k in 1..n) {
+            val j = (pager.currentPage + k) % n
+            if (!results.containsKey(questions[j].id)) {
+                scope.launch { pager.animateScrollToPage(j) }
+                return
+            }
+        }
+    }
+
     CenteredPage(720.dp) {
         Column(Modifier.fillMaxSize()) {
             TopBar(
                 title = subject.name,
-                subtitle = "第 ${idx + 1} / ${questions.size} 题 · 已答对 $correctCount",
+                subtitle = "第 ${pager.currentPage + 1} / ${questions.size} 题 · 已答对 $correctCount",
                 onBack = { showExitDialog = true },
                 actions = {
                     if (mode == QuizMode.SEQUENTIAL) {
@@ -283,64 +289,83 @@ fun QuizScreen(
                 },
             )
             LinearProgressIndicator(
-                progress = { (idx + if (judged) 1f else 0.35f) / questions.size },
+                progress = { answered.toFloat() / questions.size },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = S.x4).height(6.dp),
                 color = C.primaryBar, trackColor = C.line,
             )
 
-            Column(
-                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
-                    .padding(horizontal = S.x4).padding(top = S.x4, bottom = S.x6),
-            ) {
-                Badge(
-                    if (q.type == QType.MULTI) "多选" else if (q.type == QType.SINGLE) "单选" else "简答",
-                    if (q.type == QType.MULTI) C.warningTint else C.primaryTint,
-                    if (q.type == QType.MULTI) C.warningInk else C.primaryInk,
-                )
-                Spacer(Modifier.height(S.x3))
-                Text(q.stem, style = T.h3.copy(fontSize = 19.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
-
-                Spacer(Modifier.height(S.x4))
-                q.options.forEachIndexed { i, opt ->
-                    val state = optionState(q, i, selected, judged)
-                    OptionRow(
-                        letter = "ABCDE"[i].toString(),
-                        text = opt,
-                        state = state,
-                        enabled = !judged,
-                        onClick = {
-                            if (judged) return@OptionRow
-                            if (q.type == QType.SINGLE) {
-                                submit(setOf(i))
-                            } else {
-                                selected = if (i in selected) selected - i else selected + i
-                            }
-                        },
+            HorizontalPager(
+                state = pager,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                beyondViewportPageCount = 1,
+            ) { pageIndex ->
+                val pq = questions[pageIndex]
+                val pres = results[pq.id]
+                val judged = pres != null
+                val shownSel = pres?.selected ?: (pending[pq.id] ?: emptySet())
+                Column(
+                    Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                        .padding(horizontal = S.x4).padding(top = S.x4, bottom = S.x6),
+                ) {
+                    Badge(
+                        if (pq.type == QType.MULTI) "多选" else if (pq.type == QType.SINGLE) "单选" else "简答",
+                        if (pq.type == QType.MULTI) C.warningTint else C.primaryTint,
+                        if (pq.type == QType.MULTI) C.warningInk else C.primaryInk,
                     )
                     Spacer(Modifier.height(S.x3))
-                }
+                    Text(pq.stem, style = T.h3.copy(fontSize = 19.sp, lineHeight = 29.sp, fontWeight = FontWeight.SemiBold))
 
-                if (judged) {
-                    Spacer(Modifier.height(S.x1))
-                    val partial = q.type == QType.MULTI && !wasCorrect && lastGained == 1
-                    FeedbackCard(correct = wasCorrect, partial = partial, gained = lastGained, q = q, selected = selected)
+                    Spacer(Modifier.height(S.x4))
+                    pq.options.forEachIndexed { i, opt ->
+                        val state = optionState(pq, i, shownSel, judged)
+                        OptionRow(
+                            letter = "ABCDE"[i].toString(),
+                            text = opt,
+                            state = state,
+                            enabled = !judged,
+                            onClick = {
+                                if (judged) return@OptionRow
+                                if (pq.type == QType.SINGLE) {
+                                    submitFor(pq, setOf(i))
+                                } else {
+                                    val cur = pending[pq.id] ?: emptySet()
+                                    pending[pq.id] = if (i in cur) cur - i else cur + i
+                                }
+                            },
+                        )
+                        Spacer(Modifier.height(S.x3))
+                    }
+
+                    if (pres != null) {
+                        Spacer(Modifier.height(S.x1))
+                        val partial = pq.type == QType.MULTI && !pres.correct && pres.gained == 1
+                        FeedbackCard(correct = pres.correct, partial = partial, gained = pres.gained, q = pq, selected = pres.selected)
+                    }
                 }
             }
 
-            val needBar = judged || (!judged && q.type == QType.MULTI)
+            // 底部主按钮：未判多选→确定；已判但未全答完→下一题（跳到下一道未答题）；全部答完→查看结果
+            val curQ = questions[pager.currentPage.coerceIn(0, questions.lastIndex)]
+            val curRes = results[curQ.id]
+            val curPending = pending[curQ.id] ?: emptySet()
+            val needBar = curRes != null || curQ.type == QType.MULTI
             if (needBar) {
                 Box(Modifier.fillMaxWidth().padding(horizontal = S.x4, vertical = S.x3)) {
-                    if (!judged) {
-                        AppButton(
+                    when {
+                        curRes == null -> AppButton(
                             text = "确定",
-                            onClick = { submit(selected) },
-                            enabled = selected.isNotEmpty(),
+                            onClick = { submitFor(curQ, curPending) },
+                            enabled = curPending.isNotEmpty(),
                             modifier = Modifier.fillMaxWidth(),
                         )
-                    } else {
-                        AppButton(
-                            text = if (idx + 1 < questions.size) "下一题" else "查看结果",
-                            onClick = { next() },
+                        allDone -> AppButton(
+                            text = "查看结果",
+                            onClick = { finished = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        else -> AppButton(
+                            text = "下一题",
+                            onClick = { jumpToNextUnanswered() },
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -349,11 +374,12 @@ fun QuizScreen(
         }
     }
 
+    }
     if (showExitDialog) {
         ConfirmDialog(
             title = if (mode == QuizMode.SEQUENTIAL) "退出顺序刷题？" else "退出本次练习？",
-            text = if (mode == QuizMode.SEQUENTIAL) "进度与已得分数已保存，下次进入自动从下一题继续；答错的题已记入错题本。"
-            else "已答错的题已自动记入错题本；本次进度和未提交的得分不会保留。",
+            text = if (mode == QuizMode.SEQUENTIAL) "进度与已得分数已按题保存，下次进入可继续/回看已答题目；答错的题已记入错题本。"
+            else "已答错的题已自动记入错题本；本次作答进度和未提交的得分不会保留。",
             confirmText = "退出",
             destructive = true,
             onConfirm = { showExitDialog = false; onExit() },
@@ -363,7 +389,7 @@ fun QuizScreen(
     if (showRestartDialog) {
         ConfirmDialog(
             title = "从头重刷？",
-            text = "当前顺序刷题进度与得分将清零，从第 1 题重新开始。已记入错题本的错题不受影响。",
+            text = "当前顺序刷题的全部已答记录与得分将清零，从第 1 题重新开始。已记入错题本的错题不受影响。",
             confirmText = "重新开始",
             destructive = true,
             onConfirm = {

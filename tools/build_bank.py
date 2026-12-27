@@ -15,6 +15,8 @@ SUBJECTS = [
     ('la', '线代', 'la.tsv', '行列式 · 矩阵 · 方程组 · 特征值'),
     ('net', '计算机网络', 'net.tsv', '物理层 → 应用层 · 网络安全'),
 ]
+# v1.3 追加题库（按题型追加在原题库之后，题号顺延）
+EXTRAS = {'iot': ['iot_new.tsv'], 'net': ['net_new.tsv']}
 
 
 def parse_file(path):
@@ -29,7 +31,8 @@ def parse_file(path):
         if ty == 'Q':
             if len(f) != 4:
                 raise SystemExit('Q line %d malformed (%d fields): %s' % (ln, len(f), line[:60]))
-            items.append(dict(type='short', stem=f[1], options=[], answer=[], analysis='', src=f[3], answerText=f[2]))
+            items.append(dict(type='short', stem=f[1], options=[], answer=[], analysis='', src=f[3],
+                              answerText=f[2].replace('\\n', '\n')))
         elif ty in ('S', 'M'):
             if len(f) < 7:
                 raise SystemExit('line %d too short: %s' % (ln, line[:60]))
@@ -63,11 +66,15 @@ data = {'version': 1, 'subjects': []}
 ok = True
 for sid, name, fn, desc in SUBJECTS:
     items = parse_file(os.path.join(BANK, fn))
+    for ex in EXTRAS.get(sid, []):
+        items += parse_file(os.path.join(BANK, ex))
     qs = []
-    # 逐选项解析（optnotes/<sid>.txt，每题一行：id@@选项A说明@@选项B说明…）
-    notes_path = os.path.join(BANK, 'optnotes', sid + '.txt')
+    # 逐选项解析（optnotes/<sid>.txt + <sid>_new.txt，每题一行：id@@选项A说明@@选项B说明…）
     notes_map = {}
-    if os.path.exists(notes_path):
+    for nfn in [sid + '.txt', sid + '_new.txt']:
+        notes_path = os.path.join(BANK, 'optnotes', nfn)
+        if not os.path.exists(notes_path):
+            continue
         for ln, line in enumerate(io.open(notes_path, encoding='utf-8'), 1):
             line = line.rstrip('\n').lstrip('\ufeff').strip()
             if not line:

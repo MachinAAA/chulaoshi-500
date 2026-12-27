@@ -1,0 +1,90 @@
+﻿S@@下列哪项不属于感知层技术( )@@RFID@@传感器@@互联网@@摄像头@@C@@感知层技术包括 RFID、传感器、摄像头、二维码等；互联网属于网络层技术。@@物联网补考题库.docx
+S@@EPC体系的核心作用是( )@@数据加密@@物品唯一标识@@网络传输@@数据分析@@B@@EPC（电子产品代码）用于对物品进行唯一标识。@@物联网补考题库.docx
+S@@物联网发展瓶颈不包括( )@@核心技术不足@@标准不统一@@市场规模小@@安全问题@@C@@物联网应用市场规模大并非瓶颈；核心技术、标准、安全是主要瓶颈。@@物联网补考题库.docx
+S@@IBM智慧地球的第一步是( )@@全面互联@@感知化@@智能化@@自动化@@B@@IBM 智慧地球三步：感知化 → 互联化 → 智能化，第一步是感知化。@@物联网补考题库.docx
+S@@不属于传感器基本组成的是( )@@敏感元件@@转换元件@@放大电路@@控制芯片@@D@@传感器一般由敏感元件、转换元件、转换电路（放大电路）组成，控制芯片不属于基本组成。@@物联网补考题库.docx
+S@@光敏传感器主要感知( )@@光@@温度@@压力@@声音@@A@@光敏传感器将光信号转换为电信号。@@物联网补考题库.docx
+S@@力敏传感器将力转为( )@@电信号@@光信号@@声信号@@磁信号@@A@@力敏传感器把力（压力）转换为电信号。@@物联网补考题库.docx
+S@@超高频RFID的典型距离是( )@@<10cm@@1–20cm@@3–8m@@>10m@@C@@超高频 RFID 识别距离典型约 3～8m；<10cm、1–20cm 属高频/近场范围。@@物联网补考题库.docx
+S@@不属于RFID系统组成的是( )@@标签@@阅读器@@天线@@路由器@@D@@RFID 系统由标签、阅读器、天线组成，不包括路由器。@@物联网补考题库.docx
+S@@中间件作用是( )@@数据采集@@数据过滤、转发@@标签识别@@电源管理@@B@@中间件负责数据过滤、转发与管理，连接底层设备与应用系统。@@物联网补考题库.docx
+S@@ZigBee的特点是( )@@高速@@低功耗@@远距离@@高成本@@B@@ZigBee 面向低速率、低功耗、低成本、短距离无线组网。@@物联网补考题库.docx
+S@@ZigBee终端设备特点是( )@@只能收发，不能路由@@可以路由@@功耗高@@距离远@@A@@ZigBee 终端设备只负责收发，不承担路由；具备路由能力的是 ZigBee 路由器。@@物联网补考题库.docx
+S@@不属于近距离无线技术的是( )@@蓝牙@@ZigBee@@WiFi@@4G@@D@@4G 属广域移动通信技术，不属于短距离无线技术。@@物联网补考题库.docx
+S@@传感网节点最大特点是( )@@能力强@@成本低、功耗低@@体积大@@处理速度快@@B@@传感网节点数量大、成本低、功耗低，处理与通信能力有限。@@物联网补考题库.docx
+S@@不属于传感网组成的是( )@@传感器节点@@汇聚节点@@管理节点@@路由器@@D@@传感网通常由传感器节点、汇聚节点、管理节点组成，不含路由器。@@物联网补考题库.docx
+S@@下列属于物联网应用层实例的是( )@@温湿度传感器@@5G通信模块@@智慧农业监控平台@@RFID电子标签@@C@@智慧农业监控平台属应用层；传感器、RFID 标签属感知层，5G 通信模块属网络层。@@物联网补考题库.docx
+S@@低频RFID主要适合的应用场景是( )@@停车场远距离识别@@动物耳标识别@@物流大批量标签读取@@仓储远距离盘点@@B@@低频 RFID 识别距离近、成本低，适合动物耳标、门禁等近距离场景。@@物联网补考题库.docx
+S@@下列哪一项属于网络层主要设备( )@@气体传感器@@网关@@摄像头@@RFID标签@@B@@网关负责协议转换与数据转发，属网络层设备；其余属感知层。@@物联网补考题库.docx
+S@@ZigBee协调器的主要作用是( )@@采集环境数据@@建立和管理ZigBee网络@@只负责简单数据上报@@感知光照强度@@B@@ZigBee 协调器负责建立并管理 ZigBee 网络。@@物联网补考题库.docx
+S@@物联网网关的主要功能是( )@@物理环境信息采集@@协议转换与数据转发@@直接感知温度@@生成传感器原始数据@@B@@网关负责不同协议间转换与数据转发。@@物联网补考题库.docx
+S@@网络层负责数据智能分析。@@正确@@错误@@B@@智能分析属应用层职责，网络层负责数据传输。@@物联网补考题库.docx
+S@@物联网可提高社会生产效率。@@正确@@错误@@A@@物联网通过智能化识别、监测与控制提升生产效率。@@物联网补考题库.docx
+S@@物联网安全仅涉及数据加密。@@正确@@错误@@B@@物联网安全还包括身份认证、访问控制、隐私保护等。@@物联网补考题库.docx
+S@@敏感元件直接感受被测量。@@正确@@错误@@A@@敏感元件直接感知被测量并输出相应物理量。@@物联网补考题库.docx
+S@@转换元件将非电量转为电信号。@@正确@@错误@@A@@转换元件把敏感元件输出的非电量转换为电信号。@@物联网补考题库.docx
+S@@RFID可穿透纸张、塑料。@@正确@@错误@@A@@RFID 利用射频信号，可穿透纸张、塑料等非金属非屏蔽材料识读。@@物联网补考题库.docx
+S@@中间件连接阅读器与应用系统。@@正确@@错误@@A@@中间件位于阅读器与应用系统之间，完成数据过滤与转发。@@物联网补考题库.docx
+S@@ZigBee功耗高，不适合长期监测。@@正确@@错误@@B@@ZigBee 是低功耗技术，适合长期监测。@@物联网补考题库.docx
+S@@蓝牙协议栈含链路管理。@@正确@@错误@@A@@蓝牙协议栈包括链路管理协议（LMP）等。@@物联网补考题库.docx
+S@@传感网节点处理能力较弱。@@正确@@错误@@A@@传感网节点受成本与功耗限制，处理能力较弱。@@物联网补考题库.docx
+S@@应用层负责把传感器采集的数据传输到远端服务器。@@正确@@错误@@B@@数据传输由网络层负责，应用层负责数据处理与应用。@@物联网补考题库.docx
+S@@RFID标签分为有源标签和无源标签，无源标签不需要内置电池供电。@@正确@@错误@@A@@无源标签依靠阅读器射频能量工作，不需内置电池。@@物联网补考题库.docx
+S@@ZigBee路由器设备不具备转发数据的路由能力。@@正确@@错误@@B@@ZigBee 路由器具备数据转发与路由能力。@@物联网补考题库.docx
+S@@传感器输出一定都是数字信号，不存在模拟信号输出。@@正确@@错误@@B@@传感器输出可以是模拟信号，也可经转换电路输出数字信号。@@物联网补考题库.docx
+S@@物联网网关可以实现不同通信协议之间的互相转换。@@正确@@错误@@A@@网关的核心功能之一就是协议转换。@@物联网补考题库.docx
+Q@@简述物联网三层架构及其主要功能。@@感知层：通过传感器、RFID、摄像头等采集物理信息。网络层：通过互联网、移动通信、无线传感网等传输数据。应用层：对数据进行处理、分析、控制，提供行业应用服务。@@物联网补考题库.docx
+Q@@简述物联网面临的主要挑战，并说明传感网与物联网的关系。@@主要挑战：标准不统一、核心技术不足、安全风险高、规模化应用不足、产业链不完善。关系：传感网是物联网的底层感知网络，负责信息采集；物联网范围更大，包含感知、传输、应用三个层面。@@物联网补考题库.docx
+Q@@简述RFID系统的基本组成，分别说明各部分的作用。@@RFID 系统由标签、阅读器、天线三部分组成。标签：存储物品标识信息，接收阅读器射频信号，返回自身数据。阅读器：发送射频信号，读取/写入标签内部存储的数据。天线：实现射频信号的发射与接收，完成标签和阅读器之间的无线信号交互。@@物联网补考题库.docx
+Q@@编写 Python 代码，实现一个光照度传感器类（LightSensor）：包含属性 sensor_id、timestamp；正常范围 0~10000 lux；输出字段 sensor_id、timestamp、light、status、unit；主程序生成 3 条数据并打印。@@参考代码：\nimport random\nimport time\nclass LightSensor:\n    def __init__(self, sensor_id):\n        self.sensor_id = sensor_id\n        self.timestamp = ""\n    def collect(self):\n        self.timestamp = time.strftime("%Y%m%d %H:%M:%S")\n        if random.random() < 0.03:\n            light = round(random.uniform(-50, 15000), 1)\n            status = "异常"\n        else:\n            light = round(random.uniform(50, 5000), 1)\n            status = "正常"\n        return {\n            "sensor_id": self.sensor_id,\n            "timestamp": self.timestamp,\n            "light": light,\n            "status": status,\n            "unit": "lux"\n        }\nif __name__ == "__main__":\n    sensor = LightSensor("LIGHT001")\n    for _ in range(5):\n        print(sensor.collect())@@物联网补考题库.docx
+Q@@编写 Python 代码，实现识别本地二维码图片：用 pyzbar + opencv 写函数 read_qr(path)；二维码参数 version=1、box_size=10、border=4；图片不存在或无二维码时提示错误；主程序读取指定图片并打印结果。@@参考代码：\nimport cv2\nfrom pyzbar.pyzbar import decode\ndef read_qr(img_path):\n    img = cv2.imread(img_path)\n    if img is None:\n        print("错误：图片不存在")\n        return ""\n    codes = decode(img)\n    if not codes:\n        print("未识别到二维码")\n        return ""\n    return codes[0].data.decode("utf8")\nif __name__ == "__main__":\n    res = read_qr("myqr.png")\n    if res:\n        print("识别结果：", res)@@物联网补考题库.docx
+Q@@编写 Python 代码，实现光照度数据简单统计：定义 calc_light_stats(light_list)，计算均值、最大值、最小值；返回统计结果字典；准备 10 条模拟光照度数据；主程序调用函数并打印结果。@@参考代码：\nimport statistics\ndef calc_light_stats(light_list):\n    return {\n        "均值(lux)": round(statistics.mean(light_list), 1),\n        "最大值(lux)": max(light_list),\n        "最小值(lux)": min(light_list)\n    }\nif __name__ == "__main__":\n    light_data = [1200, 2500, 800, 3000, 1500, 500, 2200, 1800, 900, 2800]\n    stats = calc_light_stats(light_data)\n    print("光照度数据统计结果：")\n    for k, v in stats.items():\n        print(f"{k}：{v}")@@物联网补考题库.docx
+Q@@设计一套物联网温湿度监测系统，实现功能：温湿度传感器采集数据 → 网络上传平台 → 平台异常告警 → 应用层展示数据。要求：描述三层架构以及各层的具体内容（可用文字或代码）。@@参考代码（三层结构）：\nimport random\nimport time\nimport json\n# 告警阈值\nTEMP_MAX = 35\nHUM_MAX = 80\n# ========== 感知层：温湿度传感器采集 ==========\nclass TempHumSensor:\n    def __init__(self, sensor_id):\n        self.sensor_id = sensor_id\n    def collect(self):\n        if random.random() < 0.03:\n            temp = round(random.uniform(-10, 60), 1)\n            hum = round(random.uniform(0, 100), 1)\n        else:\n            temp = round(random.uniform(0, 50), 1)\n            hum = round(random.uniform(10, 90), 1)\n        return {"sensor_id": self.sensor_id, "timestamp": time.strftime("%Y%m%d %H:%M:%S"), "temp": temp, "hum": hum}\n# ========== 网络层：数据上传（模拟） ==========\nclass NetworkLayer:\n    def upload(self, data):\n        print(f"【网络层】上传温湿度数据：{json.dumps(data, ensure_ascii=False)}")\n        return data\n# ========== 应用层：平台告警与展示 ==========\nclass EnvMonitorApp:\n    def check_alarm(self, data):\n        alarm = []\n        if data["temp"] > TEMP_MAX:\n            alarm.append(f"温度{data['temp']}℃超35℃阈值！")\n        if data["hum"] > HUM_MAX:\n            alarm.append(f"湿度{data['hum']}%RH超80%阈值！")\n        return alarm if alarm else ["环境正常"]\nif __name__ == "__main__":\n    sensor = TempHumSensor("TH001")\n    net = NetworkLayer()\n    app = EnvMonitorApp()\n    print("=== 物联网温湿度环境监测系统 ===")\n    for _ in range(5):\n        print("--- 数据采集与监测 ---")\n        data = sensor.collect()\n        net.upload(data)\n        alarm_info = app.check_alarm(data)\n        print(f"【应用层】监测结果：{'; '.join(alarm_info)}")@@物联网补考题库.docx
+S@@首先提出“物联网”概念的是( )@@美国AUTO-ID实验室@@MIT媒体实验室@@国际电信联盟（ITU）@@IBM公司@@A@@1999 年美国 MIT Auto-ID 实验室首次提出“物联网”概念。@@物联网技术及应用-题库.docx
+S@@高频（HF）RFID系统的典型工作频率是( )@@125kHz@@13.56MHz@@433MHz@@915MHz@@B@@高频 RFID 为 13.56MHz；125kHz 属低频，860–960MHz 属超高频。@@物联网技术及应用-题库.docx
+S@@无源RFID标签向阅读器回传数据采用的方式是( )@@负载调制@@主动广播@@蓝牙转发@@有线回传@@A@@无源标签自身无电源，靠改变天线负载阻抗（负载调制）回传数据。@@物联网技术及应用-题库.docx
+S@@电阻应变片受力发生形变时阻值发生变化的根本原因是( )@@材料的长度和截面积随形变发生变化@@材料的电阻率随温度明显变化@@材料发生了化学变化@@接触电阻发生变化@@A@@R=ρL/S，形变时长度 L 和截面积 S 变化引起阻值变化。@@物联网技术及应用-题库.docx
+S@@4个标签的UID分别为0010、0011、1001、1011，采用二进制树防冲突算法，阅读器首次广播前缀“0”，则响应的标签数为( )@@1个@@2个@@3个@@4个@@B@@以“0”开头的标签为 0010、0011，共 2 个响应。@@物联网技术及应用-题库.docx
+S@@RSA算法中取p=3、q=11、e=7，则私钥d为( )@@3@@7@@13@@17@@A@@n=33，φ(n)=(3−1)(11−1)=20，7d≡1 (mod 20) 得 d=3。@@物联网技术及应用-题库.docx
+S@@光纤中光信号传输依据的原理是( )@@光的折射@@光的全反射@@光的衍射@@光的干涉@@B@@光纤利用光在纤芯与包层界面发生全反射传导光信号。@@物联网技术及应用-题库.docx
+S@@经典蓝牙跳频通信的跳频速率为每秒( )@@160次@@625次@@1600次@@3200次@@C@@经典蓝牙在 79 个信道间每秒跳频 1600 次，以增强抗干扰能力。@@物联网技术及应用-题库.docx
+S@@WiFi基于的无线局域网协议标准是( )@@IEEE 802.15@@IEEE 802.11@@IEEE 802.16@@IEEE 802.3@@B@@WiFi 基于 IEEE 802.11 系列标准；802.15 为无线个域网，802.3 为以太网。@@物联网技术及应用-题库.docx
+S@@关于ALOHA类防冲突算法，下列说法错误的是( )@@算法简单，具有一定公平性@@碰撞的标签会随机延时后重新发送@@纯ALOHA算法信道利用率可达36.8%@@标签以概率方式参与识别过程@@C@@36.8% 是时隙 ALOHA 的最大信道利用率，纯 ALOHA 最大约 18.4%。@@物联网技术及应用-题库.docx
+S@@QR码有3个寻像图形分布在符号的三个角上，因此可从任意方向识读。@@正确@@错误@@A@@3 个寻像图形可在任意方向定位，实现全方位识读。@@物联网技术及应用-题库.docx
+S@@无源标签内部集成电池，因此识别距离比有源标签更远。@@正确@@错误@@B@@无源标签没有电池，靠阅读器电磁场感应供电，识别距离比有源标签近。@@物联网技术及应用-题库.docx
+S@@多模光纤色散小、带宽高，适合长距离传输。@@正确@@错误@@B@@多模光纤模间色散大、带宽低，适合短距离；单模光纤适合长距离。@@物联网技术及应用-题库.docx
+S@@灵敏度是指传感器输出变化量与引起该变化的输入变化量之比。@@正确@@错误@@A@@灵敏度 = 输出变化量 Δy / 输入变化量 Δx。@@物联网技术及应用-题库.docx
+S@@变介质型电容式传感器中，电容变化与介质移动量呈线性关系。@@正确@@错误@@B@@变介质型电容变化与介质移动量呈非线性关系，需标定修正。@@物联网技术及应用-题库.docx
+S@@同一区域部署两个2.4GHz的AP，选用信道1和信道3不会互相干扰。@@正确@@错误@@B@@信道 1 与信道 3 频谱重叠会干扰，应选 1、6、11 三个互不重叠信道。@@物联网技术及应用-题库.docx
+S@@IP协议能保证数据包可靠、有序地送达目的主机。@@正确@@错误@@B@@IP 是不可靠、尽最大努力交付的协议，可靠性由传输层 TCP 保证。@@物联网技术及应用-题库.docx
+S@@无线信号频率越高绕射能力越弱，5GHz信号穿墙效果一般不如2.4GHz。@@正确@@错误@@A@@频率越高波长越短，绕射与穿透能力越弱，5GHz 穿墙衰减大于 2.4GHz。@@物联网技术及应用-题库.docx
+S@@温度传感器属于化学传感器。@@正确@@错误@@B@@温度传感器感知物理量，属物理传感器；化学传感器感知化学物质。@@物联网技术及应用-题库.docx
+S@@双绞线将两根绝缘铜线绞合在一起，主要目的是抵消电磁干扰。@@正确@@错误@@A@@绞合使两根线受到的电磁干扰相互抵消，减少干扰。@@物联网技术及应用-题库.docx
+S@@蓝牙跳频技术的主要目的是增强抗干扰能力。@@正确@@错误@@A@@跳频使信号不断避开受干扰频点，增强抗干扰能力。@@物联网技术及应用-题库.docx
+S@@物联网感知设备硬件资源受限，宜采用轻量级加密算法。@@正确@@错误@@A@@感知节点计算、存储与能量受限，宜采用轻量级加密算法。@@物联网技术及应用-题库.docx
+S@@低频RFID识别距离最远。@@正确@@错误@@B@@低频 RFID 识别距离反而较近，超高频 RFID 识别距离更远。@@物联网技术及应用-题库.docx
+S@@手机开启热点时，手机相当于无线网络中的STA站点。@@正确@@错误@@B@@开热点的手机提供无线接入服务，相当于 AP；连接它的设备才是 STA。@@物联网技术及应用-题库.docx
+S@@RSA加密时，发送方使用接收方公钥加密，接收方用自己的私钥解密。@@正确@@错误@@A@@RSA 公钥加密、私钥解密是标准用法。@@物联网技术及应用-题库.docx
+S@@物联网三大技术特征是全面感知、可靠传递和( )。@@智能处理@@自动识别@@数据加密@@云端存储@@A@@物联网三大技术特征：全面感知、可靠传递、智能处理。@@物联网技术及应用-题库.docx·改写
+S@@传感器通常由敏感元件、转换元件和( )组成，其作用是把非电量转换成电量。@@转换电路@@网络接口@@显示模块@@存储芯片@@A@@传感器由敏感元件、转换元件、转换电路（及辅助电源）组成。@@物联网技术及应用-题库.docx·改写
+S@@IEEE802.15.4定义的是( )。@@低速无线个域网（ZigBee 物理层与 MAC 层）标准@@Wi-Fi 物理层与 MAC 层标准@@以太网帧格式标准@@蓝牙应用层协议@@A@@IEEE 802.15.4 是低速无线个域网（LR-WPAN）标准，定义 ZigBee 的物理层与 MAC 层。@@物联网技术及应用-题库.docx·改写
+S@@QR码版本1规格为21×21模块，版本每增加1，规格每边增加( )个模块。@@2@@4@@6@@8@@B@@版本每增加 1，每边增加 4 个模块（版本 V 为 21+4×(V−1)）。@@物联网技术及应用-题库.docx·改写
+S@@DES算法将明文按( )位一组进行分组加密。@@32@@56@@64@@128@@C@@DES 为分组密码，明文按 64 位一组加密，有效密钥 56 位，共 16 轮。@@物联网技术及应用-题库.docx·改写
+S@@经典蓝牙工作在( )ISM频段，采用跳频扩频技术抗干扰。@@433MHz@@2.4GHz@@5GHz@@5.8GHz@@B@@经典蓝牙与 BLE 均工作在 2.4GHz ISM 免许可频段。@@物联网技术及应用-题库.docx·改写
+S@@RSA算法中，取p=11、q=13，则欧拉函数φ(n)=( )。@@143@@120@@140@@121@@B@@n=p×q=143，φ(n)=(p−1)(q−1)=10×12=120。@@物联网技术及应用-题库.docx·改写
+S@@DES算法在初始置换后共进行( )轮迭代运算。@@8@@10@@12@@16@@D@@DES 在初始置换后进行 16 轮 Feistel 迭代运算。@@物联网技术及应用-题库.docx·改写
+S@@传感网面临的最大挑战是( )。@@节点能量（电池供电）有限@@通信距离太远@@网络带宽过大@@节点体积太大@@A@@感知节点多靠电池供电且难以更换，能量受限是最大挑战。@@物联网技术及应用-题库.docx·改写
+S@@低频（LF）RFID系统的典型工作频率为( )kHz。@@13.56@@125@@433@@915@@B@@低频 RFID 典型工作频率 125kHz（也有 134.2kHz），高频为 13.56MHz。@@物联网技术及应用-题库.docx·改写
+Q@@简述WiFi用户接入无线网络的四个步骤，并说明AP与STA的作用。@@（1）扫描：STA 在各信道发送探测请求帧，或监听 AP 周期性广播的 Beacon 帧，获取 SSID、信道、加密方式等信息；（2）认证：STA 与 AP 进行身份认证（开放系统认证或共享密钥认证），确认接入权限；（3）关联：STA 向 AP 发送关联请求，AP 分配关联标识 AID 并返回关联响应，建立无线链路；（4）密钥协商与地址配置：通过 WPA2 四次握手协商会话密钥，并由 DHCP 获取 IP 地址，正式接入网络。AP（接入点）：发射无线信号形成覆盖，桥接无线网与有线网，管理下辖 STA 的接入与数据转发。STA（站点）：作为客户端设备（手机、电脑、传感器节点），扫描并接入 AP，与网络交换数据。@@物联网技术及应用-题库.docx
+Q@@简述一维条码与二维条码的主要区别。@@（1）信息容量：一维码只在横向（水平方向）编码，容量小，一般只能存几十个字符；二维码纵横两个方向都承载信息，容量大，可存数千个字符。（2）信息类型：一维码只能表示字母、数字等索引信息；二维码可表示汉字、网址、图片等多种信息。（3）纠错能力：二维码设有纠错等级，局部破损、污损后仍可正确识读；一维码局部破损即无法识读。（4）识读与安全：二维码可从任意方向识读，且便于加密，防伪性优于一维码。@@物联网技术及应用-题库.docx
+Q@@简述RFID系统组成及各部分功能。@@RFID 系统由标签、阅读器、天线、中间件四部分组成：标签——存储物品的唯一编码及数据信息；阅读器——读写标签信息，完成与上位机的通信；天线——收发射频信号，实现标签与阅读器间的能量与数据传递；中间件——数据过滤、转发与管理，屏蔽底层硬件差异。@@物联网技术及应用-题库.docx
+Q@@编写 Python 代码，实现一个声音传感器类（SoundSensor）：继承基类（基础属性 sensor_id、timestamp）；正常范围 30~120 分贝；输出字段 sensor_id、timestamp、sound_level、status；主程序生成 3 条数据并打印。@@参考代码：\nimport random\nimport time\nclass BaseSensor:\n    def __init__(self, sensor_id):\n        self.sensor_id = sensor_id\n        self.timestamp = ""\nclass SoundSensor(BaseSensor):\n    MIN_DB, MAX_DB = 30, 120\n    def collect(self):\n        self.timestamp = time.strftime("%Y-%m-%d %H:%M:%S")\n        if random.random() < 0.05:\n            sound = round(random.choice([random.uniform(10, 29), random.uniform(121, 140)]), 1)\n        else:\n            sound = round(random.uniform(self.MIN_DB, self.MAX_DB), 1)\n        status = "正常" if self.MIN_DB <= sound <= self.MAX_DB else "异常"\n        return {"sensor_id": self.sensor_id, "timestamp": self.timestamp, "sound_level": sound, "status": status}\nif __name__ == "__main__":\n    sensor = SoundSensor("SD-001")\n    for _ in range(3):\n        print(sensor.collect())@@物联网技术及应用-题库.docx
+Q@@编写 Python 代码，实现温度数据清洗与异常统计：定义 clean_data(temp_list)；温度正常范围 -10~45℃；剔除超出正常范围的异常数据并单独输出；准备 5 条测试数据（3 条正常、2 条异常）；主程序输出清洗后的数据列表与异常个数。@@参考代码：\nTEMP_MIN, TEMP_MAX = -10, 45\ndef clean_data(temp_list):\n    clean, bad = [], []\n    for t in temp_list:\n        if TEMP_MIN <= t <= TEMP_MAX:\n            clean.append(t)\n        else:\n            bad.append(t)\n    print("异常数据：", bad, "（超出-10~45℃范围）")\n    return clean, len(bad)\nif __name__ == "__main__":\n    data = [12.5, -30, 26.8, 50.2, 18.0]\n    clean, n = clean_data(data)\n    print("清洗后的数据列表：", clean)\n    print("异常个数：", n)@@物联网技术及应用-题库.docx
+Q@@编写 Python 代码，为物联网传感器节点实现唯一标识（UID）生成与校验、RFID 双向认证、GPS 定位与 JSON 数据封装：UID 为 2 位园区码 + 8 位时间戳 + 6 位随机数（共 16 位）；定义 RFIDTag 与 RFIDReader 两个类实现随机挑战-响应双向认证；将“UID-时间戳-位置-环境参数”封装为 JSON 输出，并模拟合法节点与伪造节点。@@参考代码：\nimport hashlib, json, random, time\nUID_PREFIX = "JN"\nUID_LEN = 16\ndef gen_uid(prefix=UID_PREFIX):\n    ts = str(int(time.time()))[-8:]\n    rnd = "".join(random.choice("0123456789") for _ in range(6))\n    return prefix + ts + rnd\ndef check_uid(uid):\n    if not isinstance(uid, str) or len(uid) != UID_LEN:\n        return False\n    if not uid.startswith(UID_PREFIX):\n        return False\n    return uid[len(UID_PREFIX):].isdigit()\ndef calc_hash(key, nonce):\n    return hashlib.sha256((str(key) + str(nonce)).encode()).hexdigest()[:16]\nclass RFIDTag:\n    def __init__(self, uid, key):\n        self.uid, self.key = uid, key\n        self.authenticated = False\n    def response(self, challenge):\n        return calc_hash(self.key, challenge)\n    def verify_reader(self, challenge, reader_resp):\n        ok = (calc_hash(self.key, challenge) == reader_resp)\n        self.authenticated = ok\n        return ok\nclass RFIDReader:\n    def __init__(self, key):\n        self.key = key\n    def challenge(self):\n        return str(random.randint(100000, 999999))\n    def response(self, challenge):\n        return calc_hash(self.key, challenge)\n    def verify_tag(self, challenge, tag_resp):\n        return calc_hash(self.key, challenge) == tag_resp\ndef pack(uid, gps, temp, hum):\n    return json.dumps({"uid": uid, "timestamp": time.strftime("%Y-%m-%d %H:%M:%S"), "gps": {"lng": gps[0], "lat": gps[1]}, "data": {"temperature": temp, "humidity": hum}}, ensure_ascii=False)\ndef auth(tag, reader):\n    ch = reader.challenge()\n    if not reader.verify_tag(ch, tag.response(ch)):\n        return False, "阅读器认证标签失败"\n    ch2 = tag.uid + ch\n    if not tag.verify_reader(ch2, reader.response(ch2)):\n        return False, "标签认证阅读器失败"\n    return True, "双向认证通过"\nif __name__ == "__main__":\n    key = "iot-key-2026"\n    legal = RFIDTag(gen_uid(), key)\n    fake = RFIDTag("JN00000000XXXXXX", "wrong-key")\n    reader = RFIDReader(key)\n    for tag in (legal, fake):\n        ok, msg = auth(tag, reader)\n        print(tag.uid, check_uid(tag.uid), ok, msg)\n        if ok:\n            print(pack(tag.uid, (117.16, 36.68), 24.5, 55))@@物联网技术及应用-题库.docx
+Q@@编写 Python 代码，实现光照度传感器数据阈值异常检测：定义 detect_abnormal(light)；阈值 0~8000 lux；超出阈值返回 True 并提示异常原因；准备 3 组测试数据（1 组正常、2 组异常）；主程序检测并输出结果。@@参考代码：\nLIGHT_MIN, LIGHT_MAX = 0, 8000\ndef detect_abnormal(light):\n    if light < LIGHT_MIN:\n        print(f"异常：光照{light}lux低于下限{LIGHT_MIN}lux（遮挡或传感器故障）")\n        return True\n    if light > LIGHT_MAX:\n        print(f"异常：光照{light}lux超过上限{LIGHT_MAX}lux（强光直射或量程溢出）")\n        return True\n    print(f"正常：光照{light}lux在{LIGHT_MIN}~{LIGHT_MAX}lux范围内")\n    return False\nif __name__ == "__main__":\n    test_data = [1200, -50, 9500]\n    for i, v in enumerate(test_data, 1):\n        print(f"测试{i}：光照{v}lux")\n        print("检测结果：", detect_abnormal(v))@@物联网技术及应用-题库.docx
+Q@@【智能温室大棚】系统中的传感器节点、无线网关、云平台分别对应物联网体系架构中的哪一层？请分别说明理由。@@传感器节点对应感知层：直接采集温湿度、光照等物理量并转换为电信号，是物联网与物理世界连接的入口；无线网关对应网络层（传输层）：负责汇聚节点数据、完成协议转换与路由，把数据可靠上传至云平台；云平台对应应用层：完成数据存储、分析与业务处理，向管理员提供 App 等应用服务。@@物联网技术及应用-题库.docx
+Q@@【智能温室大棚】相比有线通信方案，该系统采用无线传输有哪些优势和风险？@@优势：①无需布线，部署灵活、施工成本低，适合大棚内分散、潮湿、不宜布线的环境；②节点可移动、易扩容，新增监测点只需加装节点；③可通过网关集中管理，便于远程运维。风险：①无线信道开放，数据易被窃听、篡改或伪造；②信号受棚体结构、作物遮挡及 2.4GHz 同频设备干扰，存在丢包与时延抖动，可靠性低于有线。@@物联网技术及应用-题库.docx
+Q@@【智能温室大棚】为保证上传数据不被窃取、不被篡改，系统应采用哪些安全机制？请说明对称加密算法 DES 与非对称加密算法 RSA 应如何配合使用。@@（1）机密性：对上传的业务数据采用对称加密算法 DES 加密，密钥不出现在报文中；节点与平台间的身份认证采用“挑战—响应”机制，防止伪造节点接入。（2）完整性：对报文计算哈希摘要（如 SHA-256/MD5）并随报文传输，接收端重新计算比对，防止数据被篡改；关键指令可附加数字签名实现不可否认。（3）DES 与 RSA 配合：DES 加密速度快、适合大数据量，但密钥分发不安全；RSA 公私钥分离、便于密钥分发，但运算慢。实际做法是用 RSA 的公钥加密本次通信的 DES 会话密钥并传给接收方（接收方用私钥解密得到会话密钥），随后用该 DES 密钥加密业务数据，实现“RSA 传密钥、DES 传数据”，兼顾安全性与效率。@@物联网技术及应用-题库.docx
+Q@@【智慧图书馆】结合场景，说明 RFID 技术与传统条形码技术相比有哪些主要优势。@@①可批量群读，通道式阅读器一次能识读数十至数百个标签，借还与盘点效率高；②无需视线对准，可穿透书脊、非金属包装识读；③标签数据可反复读写，支持流通信息写入与追溯；④耐污损、寿命长，对灰尘、油污等环境适应性强。@@物联网技术及应用-题库.docx
+Q@@【智慧图书馆】通道式阅读器一次识别大量标签时可能出现什么问题？应重点选用哪一类防冲突算法？请说明理由。@@大量标签同时应答会造成信道碰撞，阅读器无法正确解码，出现漏读。应重点选用 ALOHA 类防冲突算法（如帧时隙 ALOHA）。理由：标签数量大且到达时刻随机，ALOHA 类算法简单、标签无需相互协调、成本低，时隙化后信道利用率可达 36.8%；树形类（二进制树）算法虽能确定性地识别全部标签，但识别时延大、实现复杂，更适合标签数量少而稳定的场合。@@物联网技术及应用-题库.docx
+Q@@【智慧图书馆】为防止读者借阅记录被窃取、篡改，并保障系统持续可用，应从机密性、完整性、可用性三方面分别采取哪些措施？@@机密性：借阅记录在传输与存储环节采用 DES/AES 等对称加密，会话密钥用 RSA 协商分发，并对读者信息设置访问控制。完整性：对报文计算哈希摘要（如 SHA-256）或附加数字签名，接收端重新计算比对，防止借阅数据被篡改。可用性：云平台冗余部署、定期备份，部署防火墙与限流措施防 DoS 攻击，保障查询、借还服务持续可用。@@物联网技术及应用-题库.docx
