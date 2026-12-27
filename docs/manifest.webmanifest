@@ -1,0 +1,16 @@
+{
+  "name": "褚老师精选500题",
+  "short_name": "精选500题",
+  "description": "期末刷题：数据库、数据结构与算法、物联网、线代、计算机网络",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6FBFD",
+  "theme_color": "#0D9488",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}
